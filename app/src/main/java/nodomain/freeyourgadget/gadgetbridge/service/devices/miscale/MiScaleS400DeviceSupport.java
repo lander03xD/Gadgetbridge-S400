@@ -121,7 +121,8 @@ public class MiScaleS400DeviceSupport extends AbstractDeviceSupport {
             return false;
         }
         scanning = true;
-        getDevice().setUpdateState(GBDevice.State.WAITING_FOR_SCAN, getContext());
+        // No GATT connection exists: the scale counts as connected while we listen (the pairing screen waits for this).
+        getDevice().setUpdateState(GBDevice.State.INITIALIZED, getContext());
         return true;
     }
 
