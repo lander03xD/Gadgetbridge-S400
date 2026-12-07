@@ -32,6 +32,7 @@ import java.util.List;
  * key and MAC. The decryptor was also checked against the real frames of the original S400 pull request.
  */
 public class MiScaleS400DecryptorTest {
+    private static final long NOW = 1800000100L;   // the phone clock for the frames
     private static final String MAC = "AA:BB:CC:11:22:33";
     private static final String KEY = "00112233445566778899aabbccddeeff";
 
@@ -95,10 +96,10 @@ public class MiScaleS400DecryptorTest {
         final List<MiScaleS400Session.Result> out = new ArrayList<>();
         final MiScaleS400Session s = new MiScaleS400Session(out::add);
         for (int i = 0; i < 3; i++) {   // the scale repeats its frames
-            s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_WITH_IMPEDANCE), MAC, KEY), 5);
+            s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_WITH_IMPEDANCE), MAC, KEY), NOW);
         }
-        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(HIGH_IMPEDANCE), MAC, KEY), 5);
-        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(EMPTY), MAC, KEY), 5);
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(HIGH_IMPEDANCE), MAC, KEY), NOW);
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(EMPTY), MAC, KEY), NOW);
         assertEquals(1, out.size());
         assertEquals(80.5f, out.get(0).weightKg, 0.01f);
         assertEquals(Integer.valueOf(430), out.get(0).impedanceOhm);
@@ -109,10 +110,10 @@ public class MiScaleS400DecryptorTest {
     public void weightOnlyWaitsForImpedanceThenIsReportedWithSteppingOff() {
         final List<MiScaleS400Session.Result> out = new ArrayList<>();
         final MiScaleS400Session s = new MiScaleS400Session(out::add);
-        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_ONLY), MAC, KEY), 5);
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_ONLY), MAC, KEY), NOW);
         assertTrue(s.hasPending());
         assertEquals(0, out.size());
-        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(EMPTY), MAC, KEY), 5);   // stepped off
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(EMPTY), MAC, KEY), NOW);   // stepped off
         assertEquals(1, out.size());
         assertNull(out.get(0).impedanceOhm);
         assertFalse(s.hasPending());
@@ -122,7 +123,7 @@ public class MiScaleS400DecryptorTest {
     public void weightOnlyIsReportedAfterTheDelay() {
         final List<MiScaleS400Session.Result> out = new ArrayList<>();
         final MiScaleS400Session s = new MiScaleS400Session(out::add);
-        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_ONLY), MAC, KEY), 5);
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_ONLY), MAC, KEY), NOW);
         s.flushPending();
         s.flushPending();
         assertEquals(1, out.size());
@@ -132,11 +133,20 @@ public class MiScaleS400DecryptorTest {
     public void impedanceFrameReplacesAPendingWeight() {
         final List<MiScaleS400Session.Result> out = new ArrayList<>();
         final MiScaleS400Session s = new MiScaleS400Session(out::add);
-        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_ONLY), MAC, KEY), 5);
-        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_WITH_IMPEDANCE), MAC, KEY), 5);
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_ONLY), MAC, KEY), NOW);
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_WITH_IMPEDANCE), MAC, KEY), NOW);
         s.flushPending();
         assertEquals(1, out.size());
         assertEquals(Integer.valueOf(430), out.get(0).impedanceOhm);
+    }
+
+    @Test
+    public void implausibleScaleClockUsesThePhoneTime() {
+        final List<MiScaleS400Session.Result> out = new ArrayList<>();
+        final MiScaleS400Session s = new MiScaleS400Session(out::add);
+        // The frame says 2027-01-15; the phone says it is 2026: more than a day ahead.
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_WITH_IMPEDANCE), MAC, KEY), 1780000000L);
+        assertEquals(1780000000L, out.get(0).timestampSec);
     }
 
     private static byte[] hex(final String s) {

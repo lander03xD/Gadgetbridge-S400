@@ -45,6 +45,8 @@ public class MiScaleS400Session {
         }
     }
 
+    private static final long SCALE_RELEASE_SEC = 1521072000L;   // 2018-03-15, as in the Mi Body Composition Scale 2 support
+
     private final Listener listener;
     private Result pending;
     private long lastTimestampSec = -1;
@@ -64,7 +66,9 @@ public class MiScaleS400Session {
         if (m == null) {
             return;
         }
-        final long ts = m.timestampSec > 0 ? m.timestampSec : nowSec;
+        // A scale whose clock was reset (new batteries) would write samples at 1970: use the phone's time then.
+        final boolean plausible = m.timestampSec >= SCALE_RELEASE_SEC && m.timestampSec <= nowSec + 86400;
+        final long ts = plausible ? m.timestampSec : nowSec;
         if (m.isWeightWithImpedance()) {
             pending = null;
             emit(new Result(m.profileId, m.weightKg, Math.round(m.impedanceOhm), m.heartRate, ts));
