@@ -89,7 +89,7 @@ public class MiScaleS400DeviceSupport extends AbstractDeviceSupport {
             return true;
         }
 
-        final String bindKey = getDevicePrefs().getString(PREF_MISCALE_S400_BIND_KEY, null);
+        final String bindKey = MiScaleS400Decryptor.cleanBindKey(getDevicePrefs().getString(PREF_MISCALE_S400_BIND_KEY, null));
         if (!MiScaleS400Decryptor.isValidBindKey(bindKey)) {
             if (!warnedMissingBindKey) {
                 warnedMissingBindKey = true;
@@ -110,7 +110,7 @@ public class MiScaleS400DeviceSupport extends AbstractDeviceSupport {
         }
 
         final ScanSettings settings = new ScanSettings.Builder()
-                .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
+                .setScanMode(ScanSettings.SCAN_MODE_BALANCED)
                 .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
                 .build();
         try {
@@ -157,7 +157,7 @@ public class MiScaleS400DeviceSupport extends AbstractDeviceSupport {
         }
         lastServiceData = data.clone();
 
-        final String bindKey = getDevicePrefs().getString(PREF_MISCALE_S400_BIND_KEY, null);
+        final String bindKey = MiScaleS400Decryptor.cleanBindKey(getDevicePrefs().getString(PREF_MISCALE_S400_BIND_KEY, null));
         // The decryptor takes the service data with or without the 0x95 0xfe header.
         final MiScaleS400Decryptor.Measurement measurement = MiScaleS400Decryptor.decrypt(data, getDevice().getAddress(), bindKey);
         if (measurement == null) {

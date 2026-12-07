@@ -45,7 +45,7 @@ import nodomain.freeyourgadget.gadgetbridge.service.devices.miscale.MiScaleS400D
 public class MiScaleS400Coordinator extends AbstractBLEDeviceCoordinator {
     @Override
     protected Pattern getSupportedDeviceName() {
-        return Pattern.compile(".*(SCALE S400|XMTZC14HM).*", Pattern.CASE_INSENSITIVE);
+        return Pattern.compile(".*(SCALE.*S400|S400.*SCALE|XMTZC14HM).*", Pattern.CASE_INSENSITIVE);
     }
 
     @NonNull

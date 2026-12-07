@@ -172,6 +172,11 @@ public class MiScaleS400Decryptor {
         return new Measurement(profileId, massRaw / 10.0f, heartRate, impedanceRaw / 10.0f, timestamp);
     }
 
+    /** Strips the spaces and line breaks a pasted key often carries. */
+    public static String cleanBindKey(final String bindKey) {
+        return bindKey == null ? null : bindKey.replaceAll("\\s", "");
+    }
+
     public static boolean isValidBindKey(final String bindKey) {
         if (bindKey == null || bindKey.length() != BIND_KEY_HEX_LENGTH) {
             return false;

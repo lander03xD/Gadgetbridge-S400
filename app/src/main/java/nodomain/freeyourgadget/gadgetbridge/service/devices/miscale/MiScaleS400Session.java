@@ -46,6 +46,10 @@ public class MiScaleS400Session {
     }
 
     private static final long SCALE_RELEASE_SEC = 1521072000L;   // 2018-03-15, as in the Mi Body Composition Scale 2 support
+    /** A scale clock ahead of the phone by more than this is wrong (or runs on local time): use the phone's time. */
+    private static final long MAX_CLOCK_AHEAD_SEC = 300;
+    /** The same weight and impedance within this time is the same weigh-in, whatever clock stamped it. */
+    private static final long DUPLICATE_WINDOW_SEC = 120;
 
     private final Listener listener;
     private Result pending;
@@ -67,13 +71,13 @@ public class MiScaleS400Session {
             return;
         }
         // A scale whose clock was reset (new batteries) would write samples at 1970: use the phone's time then.
-        final boolean plausible = m.timestampSec >= SCALE_RELEASE_SEC && m.timestampSec <= nowSec + 86400;
+        final boolean plausible = m.timestampSec >= SCALE_RELEASE_SEC && m.timestampSec <= nowSec + MAX_CLOCK_AHEAD_SEC;
         final long ts = plausible ? m.timestampSec : nowSec;
         if (m.isWeightWithImpedance()) {
             pending = null;
             emit(new Result(m.profileId, m.weightKg, Math.round(m.impedanceOhm), m.heartRate, ts));
         } else if (m.hasWeight()) {
-            if (!(lastTimestampSec == ts && lastWeightKg == m.weightKg && lastImpedance != null)) {   // not an impedance frame's weight again
+            if (!(lastImpedance != null && isSameWeighIn(ts, m.weightKg))) {   // not an impedance frame's weight again
                 pending = new Result(m.profileId, m.weightKg, null, m.heartRate, ts);
             }
         } else if (m.isEmpty()) {
@@ -91,8 +95,12 @@ public class MiScaleS400Session {
         }
     }
 
+    private boolean isSameWeighIn(final long ts, final float weightKg) {
+        return weightKg == lastWeightKg && Math.abs(ts - lastTimestampSec) <= DUPLICATE_WINDOW_SEC;
+    }
+
     private void emit(final Result r) {
-        if (r.timestampSec == lastTimestampSec && r.weightKg == lastWeightKg && java.util.Objects.equals(r.impedanceOhm, lastImpedance)) {
+        if (isSameWeighIn(r.timestampSec, r.weightKg) && java.util.Objects.equals(r.impedanceOhm, lastImpedance)) {
             return;
         }
         lastTimestampSec = r.timestampSec;

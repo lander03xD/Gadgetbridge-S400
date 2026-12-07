@@ -144,9 +144,25 @@ public class MiScaleS400DecryptorTest {
     public void implausibleScaleClockUsesThePhoneTime() {
         final List<MiScaleS400Session.Result> out = new ArrayList<>();
         final MiScaleS400Session s = new MiScaleS400Session(out::add);
-        // The frame says 2027-01-15; the phone says it is 2026: more than a day ahead.
+        // The frame says 2027-01-15; the phone says it is 2026: ahead of the phone.
         s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_WITH_IMPEDANCE), MAC, KEY), 1780000000L);
         assertEquals(1780000000L, out.get(0).timestampSec);
+    }
+
+    @Test
+    public void repeatedFramesWithAResetClockAreStillOneWeighIn() {
+        final List<MiScaleS400Session.Result> out = new ArrayList<>();
+        final MiScaleS400Session s = new MiScaleS400Session(out::add);
+        // The frame's clock is ahead of the phone, so every frame gets the phone's time, which moves on.
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_WITH_IMPEDANCE), MAC, KEY), 1780000000L);
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(HIGH_IMPEDANCE), MAC, KEY), 1780000003L);
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_WITH_IMPEDANCE), MAC, KEY), 1780000006L);
+        assertEquals(1, out.size());
+    }
+
+    @Test
+    public void bindKeyWhitespaceIsStripped() {
+        assertEquals(KEY, MiScaleS400Decryptor.cleanBindKey(" " + KEY + "\n"));
     }
 
     private static byte[] hex(final String s) {
