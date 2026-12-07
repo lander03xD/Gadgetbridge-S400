@@ -1,4 +1,5 @@
 /*  Copyright (C) 2026 Viktor Karpov
+                2026 Lander03xD (rework)
 
     This file is part of Gadgetbridge.
 
