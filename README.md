@@ -1,3 +1,10 @@
+> [!WARNING]
+> **Unofficial fork, written by an AI.** This fork adds support for the Xiaomi Body Composition Scale S400 to Gadgetbridge.
+> The code on the branch `s400-support` was **written by Claude (an AI from Anthropic)**, starting from an earlier AI-written pull request
+> by another contributor. [lander03xD](https://github.com/lander03xD) only directed it and tried it on one scale: **they did not write it, and
+> have not yet reviewed it line by line.** It is not part of Gadgetbridge and has not been submitted upstream. For the official work see
+> [#6911](https://codeberg.org/Freeyourgadget/Gadgetbridge/pulls/6911). Details: [S400-FORK.md](S400-FORK.md).
+
 Gadgetbridge is hosted on [codeberg.org](https://codeberg.org/Freeyourgadget/Gadgetbridge/).
 
 

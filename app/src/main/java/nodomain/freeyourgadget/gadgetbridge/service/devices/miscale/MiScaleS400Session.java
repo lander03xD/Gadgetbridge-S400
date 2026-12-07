@@ -1,4 +1,4 @@
-/*  Copyright (C) 2026 Lander03xD
+/*  Copyright (C) 2026 AI-written (Claude, Anthropic), directed by lander03xD
 
     This file is part of Gadgetbridge.
 

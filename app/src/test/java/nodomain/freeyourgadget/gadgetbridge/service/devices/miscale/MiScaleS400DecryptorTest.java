@@ -1,5 +1,5 @@
 /*  Copyright (C) 2026 Viktor Karpov
-                2026 Lander03xD (rework)
+                2026 AI-written rework (Claude, Anthropic), directed by lander03xD
 
     This file is part of Gadgetbridge.
 
