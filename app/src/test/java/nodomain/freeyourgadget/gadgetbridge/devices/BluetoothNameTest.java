@@ -366,6 +366,8 @@ public class BluetoothNameTest extends TestBase {
             put("UCS LS2", DeviceType.CARDO_LS24X);
             put("Health Scale", DeviceType.ONEBYONE_SCALE); // LeFu / 1byone / Veeway, #6695
             put("F8", DeviceType.F8SCALE); // #5748
+            put("Xiaomi Scale S400 8E8B", DeviceType.MISCALES400);
+            put("XMTZC14HM", DeviceType.MISCALES400);
             put("Stratos 4 Pro", DeviceType.ZEBLAZE_STRATOS_4_PRO); // #6884
             put("Stratos 4 Pro 2", null); // #6884
             put("X9 UItra", DeviceType.WEARFIT_X9_ULTRA); // #3700

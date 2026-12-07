@@ -2532,6 +2532,10 @@
     <string name="devicetype_casioggb100" translatable="false">Casio GG-B100</string>
     <string name="devicetype_mismartscale" translatable="false">Mi Smart Scale 2</string>
     <string name="devicetype_micompositionscale" translatable="false">Mi Body Composition Scale 2</string>
+    <string name="devicetype_miscales400" translatable="false">Xiaomi Body Composition Scale S400</string>
+    <string name="miscale_s400_bind_key_title">BLE bind key</string>
+    <string name="miscale_s400_bind_key_summary">Required to decrypt S400 measurements. Enter the 32-character BLE bind key for this scale.</string>
+    <string name="miscale_s400_bind_key_missing">S400 BLE bind key is missing or invalid. Add it in the device settings first.</string>
     <string name="devicetype_qnscale" translatable="false">QN-Scale (Chipsea CS20)</string>
     <string name="devicetype_xiaomi_hipee_p1" translatable="false">Xiaomi Hipee Smart Posture Corrector P1</string>
     <string name="devicetype_onebyone_scale" translatable="false">1byone Health Scale</string>

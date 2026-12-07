@@ -1,0 +1,99 @@
+/*  Copyright (C) 2026 Viktor Karpov
+
+    This file is part of Gadgetbridge.
+
+    Gadgetbridge is free software: you can redistribute it and/or modify
+    it under the terms of the GNU Affero General Public License as published
+    by the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Gadgetbridge is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU Affero General Public License for more details.
+
+    You should have received a copy of the GNU Affero General Public License
+    along with this program.  If not, see <https://www.gnu.org/licenses/>. */
+package nodomain.freeyourgadget.gadgetbridge.service.devices.miscale;
+
+/**
+ * Turns the frames of one S400 weigh-in (see {@link MiScaleS400Decryptor}) into a single result.
+ * <p>
+ * The scale repeats its frames, so the same weigh-in is reported only once. A weight with impedance is
+ * reported at once. A weight without impedance (socks) is held until the scale sends no impedance frame
+ * for a while ({@link #flushPending()}) or the user steps off, because an impedance frame may still follow.
+ */
+public class MiScaleS400Session {
+    public interface Listener {
+        void onWeighIn(Result result);
+    }
+
+    public static class Result {
+        public final int profileId;
+        public final float weightKg;
+        /** Low-frequency (50 kHz) impedance in ohm; null when there was none. */
+        public final Integer impedanceOhm;
+        public final Integer heartRate;
+        public final long timestampSec;
+
+        Result(final int profileId, final float weightKg, final Integer impedanceOhm, final Integer heartRate, final long timestampSec) {
+            this.profileId = profileId;
+            this.weightKg = weightKg;
+            this.impedanceOhm = impedanceOhm;
+            this.heartRate = heartRate;
+            this.timestampSec = timestampSec;
+        }
+    }
+
+    private final Listener listener;
+    private Result pending;
+    private long lastTimestampSec = -1;
+    private float lastWeightKg = -1;
+    private Integer lastImpedance;
+
+    public MiScaleS400Session(final Listener listener) {
+        this.listener = listener;
+    }
+
+    public boolean hasPending() {
+        return pending != null;
+    }
+
+    /** @param nowSec the time to use when the frame carries no timestamp of its own. */
+    public void onMeasurement(final MiScaleS400Decryptor.Measurement m, final long nowSec) {
+        if (m == null) {
+            return;
+        }
+        final long ts = m.timestampSec > 0 ? m.timestampSec : nowSec;
+        if (m.isWeightWithImpedance()) {
+            pending = null;
+            emit(new Result(m.profileId, m.weightKg, Math.round(m.impedanceOhm), m.heartRate, ts));
+        } else if (m.hasWeight()) {
+            if (!(lastTimestampSec == ts && lastWeightKg == m.weightKg && lastImpedance != null)) {   // not an impedance frame's weight again
+                pending = new Result(m.profileId, m.weightKg, null, m.heartRate, ts);
+            }
+        } else if (m.isEmpty()) {
+            flushPending();
+        }
+        // The closing high-frequency frame carries no weight; the scale's 50 kHz impedance is what the body composition estimates use.
+    }
+
+    /** Reports a held weight-only measurement. */
+    public void flushPending() {
+        if (pending != null) {
+            final Result r = pending;
+            pending = null;
+            emit(r);
+        }
+    }
+
+    private void emit(final Result r) {
+        if (r.timestampSec == lastTimestampSec && r.weightKg == lastWeightKg && java.util.Objects.equals(r.impedanceOhm, lastImpedance)) {
+            return;
+        }
+        lastTimestampSec = r.timestampSec;
+        lastWeightKg = r.weightKg;
+        lastImpedance = r.impedanceOhm;
+        listener.onWeighIn(r);
+    }
+}
