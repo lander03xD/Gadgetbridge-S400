@@ -80,6 +80,14 @@ public class MiScaleS400SettingsCustomizer implements DeviceSpecificSettingsCust
             });
         }
 
+        final EditTextPreference profile = handler.findPreference(MiScaleS400DeviceSupport.PREF_MISCALE_S400_PROFILE);
+        if (profile != null) {
+            profile.setOnBindEditTextListener(editText -> {
+                editText.setInputType(InputType.TYPE_CLASS_NUMBER);
+                editText.setSelection(editText.getText().length());
+            });
+        }
+
         final Preference delete = handler.findPreference(PREF_DELETE_WEIGHINS);
         if (delete != null) {
             delete.setOnPreferenceClickListener(dummy -> {
@@ -96,19 +104,24 @@ public class MiScaleS400SettingsCustomizer implements DeviceSpecificSettingsCust
                 .setMessage(R.string.miscale_s400_delete_confirm)
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
                     final int deleted = deleteStoredWeighIns(handler.getDevice());
-                    GB.toast(context, context.getString(R.string.miscale_s400_delete_done, deleted), Toast.LENGTH_LONG, GB.INFO);
+                    if (deleted < 0) {
+                        GB.toast(context, context.getString(R.string.miscale_s400_delete_failed), Toast.LENGTH_LONG, GB.ERROR);
+                    } else {
+                        GB.toast(context, context.getResources().getQuantityString(R.plurals.miscale_s400_delete_done, deleted, deleted), Toast.LENGTH_LONG, GB.INFO);
+                        GB.signalActivityDataFinish(handler.getDevice());
+                    }
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
-    /** Deletes this scale's weigh-ins from the database; returns how many there were, or 0 on an error. */
+    /** Deletes this scale's weigh-ins from the database; returns how many there were, or -1 on an error. */
     static int deleteStoredWeighIns(final GBDevice device) {
         try (DBHandler db = GBApplication.acquireDB()) {
             final DaoSession session = db.getDaoSession();
             final Device dbDevice = DBHelper.findDevice(device, session);
             if (dbDevice == null) {
-                return 0;
+                return 0;   // nothing was ever stored for it
             }
             final MiScaleWeightSampleDao dao = session.getMiScaleWeightSampleDao();
             final QueryBuilder<MiScaleWeightSample> qb = dao.queryBuilder()
@@ -119,7 +132,7 @@ public class MiScaleS400SettingsCustomizer implements DeviceSpecificSettingsCust
             return count;
         } catch (final Exception e) {
             LOG.error("Could not delete the S400 weigh-ins", e);
-            return 0;
+            return -1;
         }
     }
 

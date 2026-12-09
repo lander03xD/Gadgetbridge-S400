@@ -26,6 +26,9 @@ If you want S400 support in your regular Gadgetbridge, follow those. This fork e
 - One real S400: key extraction, adding the device, one weigh-in (weight and impedance), database export.
 
 Not tested: several people on one scale, the S400 Pro, a long run in the background with the screen off, a phone reboot.
+The settings added later were tried on the real S400 on 2026-12-09: the settings screen, the number-only profile field, the weigh-in toast (the scale reports profile 1),
+the profile filter (profile 2 ignores the weigh-in with a toast, profile 1 records it). The small-object filter is covered by unit tests only.
+**The delete button has not been run**: its dialog and database code are untested on a phone.
 
 ## Using it
 1. Add the scale in Xiaomi Home with your Xiaomi account and weigh in once.
@@ -37,10 +40,10 @@ Not tested: several people on one scale, the S400 Pro, a long run in the backgro
 
 ## Settings (device settings of the scale)
 - **BLE bind key**: required, decrypts the broadcasts.
-- **Small objects**: off by default, so anything under 10 kg (a bag, a pet) is not recorded; same switch as the Mi Smart Scale 2.
+- **Small objects**: off by default, so anything under 10 kg (a bag, a pet) is not recorded (earlier builds of this fork recorded everything); same switch as the Mi Smart Scale 2.
 - **Only record profile**: the scale reports a profile number (user slot) with each weigh-in, shown in the toast after it. Enter it to ignore
-  everyone else on the scale; empty records all.
-- **Delete stored weigh-ins**: deletes this scale's weigh-ins from Gadgetbridge (not from the scale, which only broadcasts).
+  everyone else on the scale; empty records all. A weigh-in of another profile shows a short "ignored" toast instead of being stored.
+- **Delete stored weigh-ins**: deletes this scale's weigh-ins from Gadgetbridge (not from the scale, which only broadcasts). Exports made afterwards no longer contain them either.
 - The weight unit shown in the charts follows Gadgetbridge's own weight unit setting (Settings, units).
 
 ## How it compares with the scales on gadgetbridge.org

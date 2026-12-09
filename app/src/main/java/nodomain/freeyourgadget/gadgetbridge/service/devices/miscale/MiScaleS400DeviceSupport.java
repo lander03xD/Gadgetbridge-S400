@@ -68,6 +68,11 @@ public class MiScaleS400DeviceSupport extends AbstractDeviceSupport {
     private final MiScaleS400Session session = new MiScaleS400Session(this::store);
     private final Runnable flushRunnable = session::flushPending;
 
+    {
+        session.setSkipListener(profileId ->
+                GB.toast(getContext().getString(R.string.miscale_s400_profile_skipped, profileId), Toast.LENGTH_SHORT, GB.INFO));
+    }
+
     private BluetoothLeScanner scanner;
     private boolean scanning = false;
     private byte[] lastServiceData;

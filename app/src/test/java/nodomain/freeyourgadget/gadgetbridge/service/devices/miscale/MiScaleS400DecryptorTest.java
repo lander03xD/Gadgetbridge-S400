@@ -216,6 +216,48 @@ public class MiScaleS400DecryptorTest {
     }
 
     @Test
+    public void stepOffFrameStillEndsAWeighInWhenAProfileIsChosen() {
+        final List<MiScaleS400Session.Result> out = new ArrayList<>();
+        final MiScaleS400Session s = new MiScaleS400Session(out::add);
+        s.setOnlyProfileId(2);
+        s.onMeasurement(MiScaleS400Decryptor.decrypt(hex(WEIGHT_ONLY), MAC, KEY), NOW);   // 80.5 kg, profile 2, socks
+        assertTrue(s.hasPending());
+        s.onMeasurement(frame(0, 0f, 0f), NOW + 5);                                       // stepped off, carrying profile 0
+        assertEquals(1, out.size());
+        assertEquals(80.5f, out.get(0).weightKg, 0.01f);
+    }
+
+    @Test
+    public void smallObjectsOfAnotherProfileAreNotAnnouncedAsSkipped() {
+        final MiScaleS400Session s = new MiScaleS400Session(r -> { });
+        final List<Integer> skipped = new ArrayList<>();
+        s.setSkipListener(skipped::add);
+        s.setMinWeightKg(MiScaleS400Session.SMALL_OBJECT_MAX_WEIGHT_KG);
+        s.setOnlyProfileId(2);
+        s.onMeasurement(frame(0, 2.4f, 0f), NOW);               // a bag the scale gave a guest profile
+        assertEquals(0, skipped.size());
+        s.onMeasurement(frame(0, 70.2f, 480f), NOW + 30);       // a person of another profile
+        assertEquals(1, skipped.size());
+    }
+
+    @Test
+    public void skippedProfilesAreAnnouncedOncePerWeighIn() {
+        final MiScaleS400Session s = new MiScaleS400Session(r -> { });
+        final List<Integer> skipped = new ArrayList<>();
+        s.setSkipListener(skipped::add);
+        s.setOnlyProfileId(2);
+        s.onMeasurement(frame(1, 70.2f, 0f), NOW);              // live frames of someone else, one after the other
+        s.onMeasurement(frame(1, 70.4f, 0f), NOW + 1);
+        s.onMeasurement(frame(1, 70.3f, 480f), NOW + 2);
+        assertEquals(1, skipped.size());
+        assertEquals(Integer.valueOf(1), skipped.get(0));
+        s.onMeasurement(frame(1, 70.3f, 480f), NOW + 400);      // a later weigh-in
+        assertEquals(2, skipped.size());
+        s.onMeasurement(frame(2, 85.7f, 478f), NOW + 800);      // the chosen profile is never announced as skipped
+        assertEquals(2, skipped.size());
+    }
+
+    @Test
     public void profileSettingIsParsedLeniently() {
         assertNull(MiScaleS400Session.parseProfile(null));
         assertNull(MiScaleS400Session.parseProfile("  "));

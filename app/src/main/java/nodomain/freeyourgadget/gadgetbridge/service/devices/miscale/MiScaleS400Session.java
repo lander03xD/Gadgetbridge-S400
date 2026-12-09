@@ -28,6 +28,11 @@ public class MiScaleS400Session {
         void onWeighIn(Result result);
     }
 
+    /** Told (at most once per {@link #DUPLICATE_WINDOW_SEC}) that a weigh-in of another profile was ignored. */
+    public interface SkipListener {
+        void onProfileSkipped(int profileId);
+    }
+
     public static class Result {
         public final int profileId;
         public final float weightKg;
@@ -57,6 +62,8 @@ public class MiScaleS400Session {
     private final Listener listener;
     private float minWeightKg = 0f;
     private Integer onlyProfileId;
+    private SkipListener skipListener;
+    private long lastSkipNotifySec = -1;
     private Result pending;
     private long lastTimestampSec = -1;
     private float lastWeightKg = -1;
@@ -88,6 +95,10 @@ public class MiScaleS400Session {
         }
     }
 
+    public void setSkipListener(final SkipListener skipListener) {
+        this.skipListener = skipListener;
+    }
+
     public boolean hasPending() {
         return pending != null;
     }
@@ -97,11 +108,13 @@ public class MiScaleS400Session {
         if (m == null) {
             return;
         }
-        if (onlyProfileId != null && m.profileId != onlyProfileId) {
-            return;   // someone else on the scale
-        }
         if (m.hasWeight() && m.weightKg < minWeightKg) {
             return;   // a bag, a pet or a box, not a weigh-in
+        }
+        // Frames without a weight (stepping off, the closing impedance frame) are not tied to a profile we could trust: let them through.
+        if (onlyProfileId != null && m.hasWeight() && m.profileId != onlyProfileId) {
+            notifySkipped(m.profileId, nowSec);   // someone else on the scale
+            return;
         }
         // A scale whose clock was reset (new batteries) would write samples at 1970: use the phone's time then.
         final boolean plausible = m.timestampSec >= SCALE_RELEASE_SEC && m.timestampSec <= nowSec + MAX_CLOCK_AHEAD_SEC;
@@ -125,6 +138,13 @@ public class MiScaleS400Session {
             final Result r = pending;
             pending = null;
             emit(r);
+        }
+    }
+
+    private void notifySkipped(final int profileId, final long nowSec) {
+        if (skipListener != null && (lastSkipNotifySec < 0 || nowSec - lastSkipNotifySec > DUPLICATE_WINDOW_SEC)) {
+            lastSkipNotifySec = nowSec;
+            skipListener.onProfileSkipped(profileId);
         }
     }
 

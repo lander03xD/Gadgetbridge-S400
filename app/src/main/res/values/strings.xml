@@ -2541,8 +2541,13 @@
     <string name="miscale_s400_delete_title">Delete stored weigh-ins</string>
     <string name="miscale_s400_delete_summary">Removes all weigh-ins of this scale from Gadgetbridge. The scale itself is not changed (it only broadcasts; nothing is stored on it that this app can reach).</string>
     <string name="miscale_s400_delete_confirm_title">Delete all weigh-ins?</string>
-    <string name="miscale_s400_delete_confirm">All weigh-ins stored in Gadgetbridge for this scale will be deleted. This cannot be undone.</string>
-    <string name="miscale_s400_delete_done">Deleted %1$d weigh-ins</string>
+    <string name="miscale_s400_delete_confirm">All weigh-ins stored in Gadgetbridge for this scale will be deleted. This cannot be undone. Anything that reads Gadgetbridge\'s data export (a backup, a dashboard) loses them as well from its next export on.</string>
+    <plurals name="miscale_s400_delete_done">
+        <item quantity="one">Deleted %1$d weigh-in</item>
+        <item quantity="other">Deleted %1$d weigh-ins</item>
+    </plurals>
+    <string name="miscale_s400_delete_failed">Could not delete the weigh-ins</string>
+    <string name="miscale_s400_profile_skipped">Weigh-in of profile %1$d ignored (only the chosen profile is recorded)</string>
     <string name="miscale_s400_bind_key_missing">S400 BLE bind key is missing or invalid. Add it in the device settings first.</string>
     <string name="devicetype_qnscale" translatable="false">QN-Scale (Chipsea CS20)</string>
     <string name="devicetype_xiaomi_hipee_p1" translatable="false">Xiaomi Hipee Smart Posture Corrector P1</string>
