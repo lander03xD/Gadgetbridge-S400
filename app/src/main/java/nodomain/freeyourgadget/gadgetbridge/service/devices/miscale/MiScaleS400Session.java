@@ -51,7 +51,12 @@ public class MiScaleS400Session {
     /** The same weight and impedance within this time is the same weigh-in, whatever clock stamped it. */
     private static final long DUPLICATE_WINDOW_SEC = 120;
 
+    /** Objects lighter than this are not people; like the Mi Smart Scale 2, they are ignored unless "small objects" is on. */
+    public static final float SMALL_OBJECT_MAX_WEIGHT_KG = 10f;
+
     private final Listener listener;
+    private float minWeightKg = 0f;
+    private Integer onlyProfileId;
     private Result pending;
     private long lastTimestampSec = -1;
     private float lastWeightKg = -1;
@@ -59,6 +64,28 @@ public class MiScaleS400Session {
 
     public MiScaleS400Session(final Listener listener) {
         this.listener = listener;
+    }
+
+    /** Ignore weights below this (kg); 0 accepts everything. */
+    public void setMinWeightKg(final float minWeightKg) {
+        this.minWeightKg = minWeightKg;
+    }
+
+    /** Only report weigh-ins of this scale profile (the user slot of the Xiaomi account); null reports all of them. */
+    public void setOnlyProfileId(final Integer profileId) {
+        this.onlyProfileId = profileId;
+    }
+
+    /** The profile number typed in the settings; null (every profile) when empty or not a number. */
+    public static Integer parseProfile(final String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(text.trim());
+        } catch (final NumberFormatException e) {
+            return null;
+        }
     }
 
     public boolean hasPending() {
@@ -69,6 +96,12 @@ public class MiScaleS400Session {
     public void onMeasurement(final MiScaleS400Decryptor.Measurement m, final long nowSec) {
         if (m == null) {
             return;
+        }
+        if (onlyProfileId != null && m.profileId != onlyProfileId) {
+            return;   // someone else on the scale
+        }
+        if (m.hasWeight() && m.weightKg < minWeightKg) {
+            return;   // a bag, a pet or a box, not a weigh-in
         }
         // A scale whose clock was reset (new batteries) would write samples at 1970: use the phone's time then.
         final boolean plausible = m.timestampSec >= SCALE_RELEASE_SEC && m.timestampSec <= nowSec + MAX_CLOCK_AHEAD_SEC;

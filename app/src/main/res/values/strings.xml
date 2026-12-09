@@ -2535,6 +2535,14 @@
     <string name="devicetype_miscales400" translatable="false">Xiaomi Body Composition Scale S400</string>
     <string name="miscale_s400_bind_key_title">BLE bind key</string>
     <string name="miscale_s400_bind_key_summary">Required to decrypt S400 measurements. Enter the 32-character BLE bind key for this scale.</string>
+    <string name="miscale_s400_weighin">%1$.1f kg (profile %2$d)</string>
+    <string name="miscale_s400_profile_title">Only record profile</string>
+    <string name="miscale_s400_profile_summary">The scale tells the profile (user slot) of each weigh-in, shown next to the weight after a weigh-in. Enter its number to ignore everyone else on the scale; leave empty to record every weigh-in.</string>
+    <string name="miscale_s400_delete_title">Delete stored weigh-ins</string>
+    <string name="miscale_s400_delete_summary">Removes all weigh-ins of this scale from Gadgetbridge. The scale itself is not changed (it only broadcasts; nothing is stored on it that this app can reach).</string>
+    <string name="miscale_s400_delete_confirm_title">Delete all weigh-ins?</string>
+    <string name="miscale_s400_delete_confirm">All weigh-ins stored in Gadgetbridge for this scale will be deleted. This cannot be undone.</string>
+    <string name="miscale_s400_delete_done">Deleted %1$d weigh-ins</string>
     <string name="miscale_s400_bind_key_missing">S400 BLE bind key is missing or invalid. Add it in the device settings first.</string>
     <string name="devicetype_qnscale" translatable="false">QN-Scale (Chipsea CS20)</string>
     <string name="devicetype_xiaomi_hipee_p1" translatable="false">Xiaomi Hipee Smart Posture Corrector P1</string>

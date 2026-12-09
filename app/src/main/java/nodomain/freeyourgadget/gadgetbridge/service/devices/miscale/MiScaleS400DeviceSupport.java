@@ -41,6 +41,7 @@ import java.util.UUID;
 
 import nodomain.freeyourgadget.gadgetbridge.GBApplication;
 import nodomain.freeyourgadget.gadgetbridge.R;
+import nodomain.freeyourgadget.gadgetbridge.activities.devicesettings.DeviceSettingsPreferenceConst;
 import nodomain.freeyourgadget.gadgetbridge.database.DBHandler;
 import nodomain.freeyourgadget.gadgetbridge.devices.MiScaleWeightSampleProvider;
 import nodomain.freeyourgadget.gadgetbridge.entities.MiScaleWeightSample;
@@ -55,6 +56,8 @@ import nodomain.freeyourgadget.gadgetbridge.util.GB;
  */
 public class MiScaleS400DeviceSupport extends AbstractDeviceSupport {
     public static final String PREF_MISCALE_S400_BIND_KEY = "pref_miscale_s400_bind_key";
+    /** Empty: record every profile of the scale. */
+    public static final String PREF_MISCALE_S400_PROFILE = "pref_miscale_s400_profile";
 
     private static final Logger LOG = LoggerFactory.getLogger(MiScaleS400DeviceSupport.class);
     private static final ParcelUuid XIAOMI_SERVICE_DATA_UUID = new ParcelUuid(UUID.fromString("0000fe95-0000-1000-8000-00805f9b34fb"));
@@ -169,15 +172,23 @@ public class MiScaleS400DeviceSupport extends AbstractDeviceSupport {
         LOG.debug("S400 frame: weight={} kg, impedance={} ohm, heartRate={}", measurement.weightKg, measurement.impedanceOhm, measurement.heartRate);
 
         handler.removeCallbacks(flushRunnable);
+        applyFilters();
         session.onMeasurement(measurement, System.currentTimeMillis() / 1000);
         if (session.hasPending()) {
             handler.postDelayed(flushRunnable, WEIGHT_ONLY_DELAY_MS);
         }
     }
 
+    /** The "small objects" and profile settings, read for every frame so a change applies at once. */
+    private void applyFilters() {
+        final boolean smallObjects = getDevicePrefs().getBoolean(DeviceSettingsPreferenceConst.PREF_MISCALE_SMALL_OBJECTS, false);
+        session.setMinWeightKg(smallObjects ? 0f : MiScaleS400Session.SMALL_OBJECT_MAX_WEIGHT_KG);
+        session.setOnlyProfileId(MiScaleS400Session.parseProfile(getDevicePrefs().getString(PREF_MISCALE_S400_PROFILE, "")));
+    }
+
     private void store(final MiScaleS400Session.Result r) {
-        LOG.debug("S400 weigh-in: {} kg, impedance {}", r.weightKg, r.impedanceOhm);
-        GB.toast(getContext().getString(R.string.weight_kg, r.weightKg), Toast.LENGTH_LONG, GB.INFO);
+        LOG.debug("S400 weigh-in: {} kg, impedance {}, profile {}", r.weightKg, r.impedanceOhm, r.profileId);
+        GB.toast(getContext().getString(R.string.miscale_s400_weighin, r.weightKg, r.profileId), Toast.LENGTH_LONG, GB.INFO);
         try (DBHandler db = GBApplication.acquireDB()) {
             final MiScaleWeightSampleProvider provider = new MiScaleWeightSampleProvider(getDevice(), db.getDaoSession());
             final MiScaleWeightSample sample = new MiScaleWeightSample();

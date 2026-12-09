@@ -35,5 +35,30 @@ Not tested: several people on one scale, the S400 Pro, a long run in the backgro
    Its package id is `nodomain.freeyourgadget.gadgetbridge.nightly_nopebble`, so it installs next to the F-Droid app.
 4. Add the scale as a device, then paste the key in the device settings.
 
+## Settings (device settings of the scale)
+- **BLE bind key**: required, decrypts the broadcasts.
+- **Small objects**: off by default, so anything under 10 kg (a bag, a pet) is not recorded; same switch as the Mi Smart Scale 2.
+- **Only record profile**: the scale reports a profile number (user slot) with each weigh-in, shown in the toast after it. Enter it to ignore
+  everyone else on the scale; empty records all.
+- **Delete stored weigh-ins**: deletes this scale's weigh-ins from Gadgetbridge (not from the scale, which only broadcasts).
+- The weight unit shown in the charts follows Gadgetbridge's own weight unit setting (Settings, units).
+
+## How it compares with the scales on gadgetbridge.org
+The [Xiaomi scales page](https://gadgetbridge.org/gadgets/scales/xiaomi/) rates the Smart Scale 2 "highly supported" (live weight, stored
+history, unit on the scale, small objects, clear history) and the Body Composition Scale 2 "poorly supported" (live weight only).
+This fork has live weight with impedance, the small-object filter, a profile filter and deleting the app's data. It has **no** stored
+history and **no** unit setting on the scale itself, because the passive broadcasts used here cannot carry them.
+
+## What is known about connecting to the scale (research, not implemented)
+The scale can also be used over a GATT connection with the Mi Home v2 login, which needs the 12-byte login token (24 hex characters, different from the
+32-character bind key): [nokistin/xiaomi-s400-live](https://github.com/nokistin/xiaomi-s400-live) (reverse engineered, Apache-2.0).
+- It streams live weight every ~0.3 s and a final frame (profile, weight, timestamp, both impedances) to a client that is **already logged in**
+  when someone steps on the scale; connecting afterwards is too late.
+- Nobody has documented a command to read stored weigh-ins, or to set the unit. Home Assistant integrations built on it state that weigh-ins
+  made while nothing is connected are not replayed, which suggests the scale does not keep a history that apps can fetch.
+- Holding a connection during a weigh-in can make the scale skip the body composition ("----"), as noted in upstream PR #6911.
+To find out whether history or a unit command exists, the Bluetooth traffic of the Xiaomi Home app has to be recorded (Android "Bluetooth HCI snoop log"):
+change the unit in the app, weigh in with the phone away, then open the app so it syncs.
+
 ## Licence
 AGPL-3.0-or-later, like Gadgetbridge. See `LICENSE`.

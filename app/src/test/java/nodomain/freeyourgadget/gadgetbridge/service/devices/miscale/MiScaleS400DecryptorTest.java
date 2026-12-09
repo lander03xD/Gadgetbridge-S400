@@ -173,4 +173,53 @@ public class MiScaleS400DecryptorTest {
         }
         return b;
     }
+
+    private static MiScaleS400Decryptor.Measurement frame(final int profile, final float kg, final float ohm) {
+        return new MiScaleS400Decryptor.Measurement(profile, kg, null, ohm, NOW);
+    }
+
+    @Test
+    public void objectsBelowTheMinimumWeightAreIgnored() {
+        final List<MiScaleS400Session.Result> out = new ArrayList<>();
+        final MiScaleS400Session s = new MiScaleS400Session(out::add);
+        s.setMinWeightKg(MiScaleS400Session.SMALL_OBJECT_MAX_WEIGHT_KG);
+        s.onMeasurement(frame(1, 2.4f, 0f), NOW);               // a bag, no impedance
+        s.onMeasurement(frame(1, 6.1f, 520f), NOW + 60);        // a pet with an impedance
+        assertFalse(s.hasPending());
+        s.onMeasurement(frame(1, 80.5f, 430f), NOW + 120);
+        assertEquals(1, out.size());
+        assertEquals(80.5f, out.get(0).weightKg, 0.01f);
+    }
+
+    @Test
+    public void smallObjectsAreKeptWhenAllowed() {
+        final List<MiScaleS400Session.Result> out = new ArrayList<>();
+        final MiScaleS400Session s = new MiScaleS400Session(out::add);
+        s.setMinWeightKg(0f);
+        s.onMeasurement(frame(1, 6.1f, 520f), NOW);
+        assertEquals(1, out.size());
+    }
+
+    @Test
+    public void onlyTheChosenProfileIsReported() {
+        final List<MiScaleS400Session.Result> out = new ArrayList<>();
+        final MiScaleS400Session s = new MiScaleS400Session(out::add);
+        s.setOnlyProfileId(2);
+        s.onMeasurement(frame(1, 70.2f, 480f), NOW);
+        assertEquals(0, out.size());
+        s.onMeasurement(frame(2, 85.7f, 478f), NOW + 200);
+        assertEquals(1, out.size());
+        assertEquals(2, out.get(0).profileId);
+        s.setOnlyProfileId(null);                               // every profile again
+        s.onMeasurement(frame(1, 70.2f, 480f), NOW + 400);
+        assertEquals(2, out.size());
+    }
+
+    @Test
+    public void profileSettingIsParsedLeniently() {
+        assertNull(MiScaleS400Session.parseProfile(null));
+        assertNull(MiScaleS400Session.parseProfile("  "));
+        assertNull(MiScaleS400Session.parseProfile("abc"));
+        assertEquals(Integer.valueOf(3), MiScaleS400Session.parseProfile(" 3 "));
+    }
 }

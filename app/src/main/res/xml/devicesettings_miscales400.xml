@@ -8,4 +8,27 @@
         android:dialogTitle="@string/miscale_s400_bind_key_title"
         android:singleLine="true"
         android:persistent="true" />
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:icon="@drawable/ic_pressure"
+        android:key="pref_miscale_small_objects"
+        android:layout="@layout/preference_checkbox"
+        android:title="@string/miscale_small_objects_title"
+        android:summary="@string/miscale_small_objects_summary" />
+    <EditTextPreference
+        android:icon="@drawable/ic_person"
+        android:key="pref_miscale_s400_profile"
+        android:title="@string/miscale_s400_profile_title"
+        android:summary="@string/miscale_s400_profile_summary"
+        android:dialogTitle="@string/miscale_s400_profile_title"
+        android:inputType="number"
+        android:singleLine="true"
+        android:defaultValue=""
+        android:persistent="true" />
+    <Preference
+        android:icon="@drawable/ic_delete"
+        android:key="pref_miscale_s400_delete_weighins"
+        android:title="@string/miscale_s400_delete_title"
+        android:summary="@string/miscale_s400_delete_summary"
+        android:persistent="false" />
 </androidx.preference.PreferenceScreen>
