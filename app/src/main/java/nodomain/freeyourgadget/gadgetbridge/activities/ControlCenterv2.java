@@ -94,6 +94,7 @@ import nodomain.freeyourgadget.gadgetbridge.util.DeviceHelper;
 import nodomain.freeyourgadget.gadgetbridge.util.GB;
 import nodomain.freeyourgadget.gadgetbridge.util.GBChangeLog;
 import nodomain.freeyourgadget.gadgetbridge.util.GBPrefs;
+import nodomain.freeyourgadget.gadgetbridge.widgets.WidgetRegistry;
 
 //TODO: extend AbstractGBActivity, but it requires actionbar that is not available
 public class ControlCenterv2 extends AppCompatActivity
@@ -224,19 +225,20 @@ public class ControlCenterv2 extends AppCompatActivity
      * @return true if the visible tabs have changed
      */
     private boolean rebuildBottomNav() {
-        boolean supportsActivityTracking = false;
+        boolean supportsDashboard = false;
         boolean supportsRecordedActivities = false;
 
         // Determine availability of device with activity tracking and/or recording functionality
         List<GBDevice> devices = GBApplication.app().getDeviceManager().getDevices();
         for (GBDevice dev : devices) {
-            if (dev.getDeviceCoordinator().supportsActivityTracking(dev)) {
-                supportsActivityTracking = true;
+            // Scales have no activity tracking, but still have dashboard widgets (weight, BMI, ...)
+            if (dev.getDeviceCoordinator().supportsActivityTracking(dev) || WidgetRegistry.supportsAnyWidget(dev)) {
+                supportsDashboard = true;
             }
             if (dev.getDeviceCoordinator().supportsRecordedActivities(dev)) {
                 supportsRecordedActivities = true;
             }
-            if (supportsActivityTracking && supportsRecordedActivities) break;
+            if (supportsDashboard && supportsRecordedActivities) break;
         }
 
         GBPrefs prefs = GBApplication.getPrefs();
@@ -246,7 +248,7 @@ public class ControlCenterv2 extends AppCompatActivity
         for (String token : mainScreensPref) {
             NavTab tab = NavTab.fromKey(token.trim());
             if (tab == null || !seen.add(tab)) continue;
-            if (tab == NavTab.DASHBOARD && !supportsActivityTracking) continue;
+            if (tab == NavTab.DASHBOARD && !supportsDashboard) continue;
             if (tab == NavTab.WORKOUTS && !supportsRecordedActivities) continue;
             tabs.add(tab);
         }
